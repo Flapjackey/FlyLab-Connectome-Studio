@@ -3,6 +3,24 @@
 <TS version="2.1" language="ru_RU" sourcelanguage="ru_RU">
   <context>
     <name>FlyLab</name>
+    <message><source>Дата и время</source><translation>Дата и время</translation></message>
+    <message><source>Роль</source><translation>Роль</translation></message>
+    <message><source>Вход</source><translation>Вход</translation></message>
+    <message><source>Сигнал</source><translation>Сигнал</translation></message>
+    <message><source>Группа</source><translation>Группа</translation></message>
+    <message><source>Короткий ID</source><translation>Короткий ID</translation></message>
+    <message><source>Без названия</source><translation>Без названия</translation></message>
+    <message><source>Отдельный запуск</source><translation>Отдельный запуск</translation></message>
+    <message><source>Неизвестно</source><translation>Неизвестно</translation></message>
+    <message><source>Время неизвестно</source><translation>Время неизвестно</translation></message>
+    <message><source>%1 → %2 (Δ %3)</source><translation>%1 → %2 (Δ %3)</translation></message>
+    <message><source>Нейрон %1</source><translation>Нейрон %1</translation></message>
+    <message><source>нет</source><translation>нет</translation></message>
+    <message><source>Полный ID: %1&#10;Группа: %2&#10;Набор данных: %3 %4</source><translation>Полный ID: %1&#10;Группа: %2&#10;Набор данных: %3 %4</translation></message>
+    <message><source>Журнал: %1&#10;Полный ID: %2</source><translation>Журнал: %1&#10;Полный ID: %2</translation></message>
+    <message><source>%1 • %2 нейронов • %3 связей • %4</source><translation>%1 • %2 нейронов • %3 связей • %4</translation></message>
+    <message><source>Активность отсутствует на всём запуске</source><translation>Активность отсутствует на всём запуске</translation></message>
+    <message><source>Активных нейронов: %1/%2  •  лог. шкала: %3 … %4</source><translation>Активных нейронов: %1/%2  •  лог. шкала: %3 … %4</translation></message>
     <message><source>Сначала подключитесь к серверу</source><translation>Сначала подключитесь к серверу</translation></message>
     <message><source>Выполнить через ограниченный API сервера</source><translation>Выполнить через ограниченный API сервера</translation></message>
     <message><source>Здесь появятся stdout, stderr и идентификаторы запусков.</source><translation>Здесь появятся stdout, stderr и идентификаторы запусков.</translation></message>

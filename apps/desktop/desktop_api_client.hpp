@@ -38,6 +38,17 @@ struct DeviceTelemetryInfo {
 struct RunInfo {
   std::string id;
   std::string status;
+  std::string name;
+  std::int64_t created_at_ms{};
+  std::string group_id;
+  std::string experiment_role;
+  std::uint64_t input_neuron{};
+  double expected_joint_angle{};
+  double observed_joint_angle{};
+  std::string backend;
+  std::string preferred_compute_device;
+  std::string dataset_id;
+  std::string dataset_version;
 };
 
 struct RunEventInfo {
@@ -62,8 +73,7 @@ struct PythonScriptSubmission {
 
 class DesktopApiClient {
  public:
-  using PythonEventCallback =
-      std::function<void(const std::string& type, const std::string& text)>;
+  using PythonEventCallback = std::function<void(const std::string& type, const std::string& text)>;
   explicit DesktopApiClient(std::string endpoint);
   ~DesktopApiClient();
 

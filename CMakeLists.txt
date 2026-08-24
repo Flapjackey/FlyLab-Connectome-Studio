@@ -248,6 +248,7 @@ if(FLYLAB_BUILD_DESKTOP)
   qt_standard_project_setup()
   add_library(flylab_desktop_lib
       apps/desktop/connection_dialog.cpp
+      apps/desktop/crash_diagnostics.cpp
       apps/desktop/desktop_api_client.cpp
       apps/desktop/desktop_logger.cpp
       apps/desktop/i18n/source_translator.cpp
@@ -267,6 +268,9 @@ if(FLYLAB_BUILD_DESKTOP)
       FLYLAB_SOURCE_MODEL_CATALOG="${CMAKE_CURRENT_SOURCE_DIR}/profiles/model_catalog.json")
   target_link_libraries(flylab_desktop_lib PUBLIC
       flylab_protocol nlohmann_json::nlohmann_json Qt6::Widgets)
+  if(WIN32)
+    target_link_libraries(flylab_desktop_lib PUBLIC dbghelp)
+  endif()
   target_compile_features(flylab_desktop_lib PUBLIC cxx_std_20)
   if(MSVC)
     target_compile_options(flylab_desktop_lib PRIVATE /W4 /permissive-)

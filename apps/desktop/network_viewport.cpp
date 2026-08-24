@@ -17,7 +17,21 @@
 namespace flylab::desktop {
 namespace {
 constexpr float kPi = 3.14159265358979323846F;
+constexpr float kActivityDynamicRangeOrders = 9.0F;
+
+QColor activity_color(const float activity) {
+  const auto interpolate = [](const QColor& from, const QColor& to, const float amount) {
+    return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * amount,
+                            from.greenF() + (to.greenF() - from.greenF()) * amount,
+                            from.blueF() + (to.blueF() - from.blueF()) * amount);
+  };
+  constexpr float transition = 0.72F;
+  return activity < transition
+             ? interpolate(QColor{80, 135, 220}, QColor{58, 220, 184}, activity / transition)
+             : interpolate(QColor{58, 220, 184}, QColor{255, 190, 70},
+                           (activity - transition) / (1.0F - transition));
 }
+}  // namespace
 
 NetworkViewport::NetworkViewport(QWidget* parent) : QWidget(parent) {
   setObjectName("modelViewport");
@@ -152,6 +166,7 @@ bool NetworkViewport::load_run_artifacts(const QString& network_json, const QStr
       throw std::runtime_error{"invalid activity header"};
     std::vector<std::vector<float>> loaded_activity;
     std::vector<int> loaded_steps;
+    auto loaded_activity_peak = 0.0F;
     std::size_t sample_count = 0;
     int previous_step = -1;
     for (int line_index = 1; line_index < lines.size(); ++line_index) {
@@ -166,6 +181,7 @@ bool NetworkViewport::load_run_artifacts(const QString& network_json, const QStr
           neuron >= static_cast<int>(loaded_nodes.size()) || !std::isfinite(activity))
         throw std::runtime_error{"invalid activity row"};
       if (++sample_count > max_activity_values) throw std::runtime_error{"activity is too large"};
+      loaded_activity_peak = std::max(loaded_activity_peak, std::abs(activity));
       if (step != previous_step) {
         if (step < previous_step) throw std::runtime_error{"activity steps are not ordered"};
         previous_step = step;
@@ -180,6 +196,7 @@ bool NetworkViewport::load_run_artifacts(const QString& network_json, const QStr
     edges_ = std::move(loaded_edges);
     activity_ = std::move(loaded_activity);
     activity_steps_ = std::move(loaded_steps);
+    activity_peak_ = loaded_activity_peak;
     layout_kind_ = loaded_layout_kind;
     coordinate_space_ = loaded_coordinate_space;
     coordinate_units_ = loaded_coordinate_units;
@@ -252,13 +269,13 @@ void NetworkViewport::paintEvent(QPaintEvent*) {
   const auto projected = project_nodes();
 
   const auto* frame = !demonstration_ && !activity_.empty() ? &activity_[current_step_] : nullptr;
-  auto maximum_activity = 0.0F;
-  if (frame != nullptr)
-    for (const auto value : *frame) maximum_activity = std::max(maximum_activity, std::abs(value));
-  const auto normalized_activity = [frame, maximum_activity](const int index) {
-    return frame == nullptr || maximum_activity <= std::numeric_limits<float>::epsilon()
-               ? 0.0F
-               : std::clamp(std::abs((*frame)[index]) / maximum_activity, 0.0F, 1.0F);
+  const auto activity_floor = activity_peak_ * std::pow(10.0F, -kActivityDynamicRangeOrders);
+  const auto normalized_activity = [frame, peak = activity_peak_, activity_floor](const int index) {
+    if (frame == nullptr || peak <= std::numeric_limits<float>::epsilon()) return 0.0F;
+    const auto magnitude = std::abs((*frame)[index]);
+    if (magnitude <= activity_floor) return 0.0F;
+    return std::clamp(std::log10(magnitude / activity_floor) / kActivityDynamicRangeOrders, 0.0F,
+                      1.0F);
   };
   const auto edge_budget = zoom_ < 0.8F ? std::size_t{4000} : std::size_t{15000};
   const auto edge_stride =
@@ -266,9 +283,10 @@ void NetworkViewport::paintEvent(QPaintEvent*) {
   for (std::size_t edge_index = 0; edge_index < edges_.size(); ++edge_index) {
     const auto& edge = edges_[edge_index];
     const auto activity = std::min(normalized_activity(edge.from), normalized_activity(edge.to));
-    if (edge_index % edge_stride != 0 && activity <= 0.15F) continue;
-    painter.setPen(QPen{activity > 0.15F ? QColor{62, 225, 190, 210} : QColor{70, 88, 110, 150},
-                        activity > 0.15F ? 1.0 + activity * 2.0 : 1.0});
+    if (edge_index % edge_stride != 0 && activity <= 0.05F) continue;
+    auto edge_color = activity > 0.05F ? activity_color(activity) : QColor{70, 88, 110};
+    edge_color.setAlpha(activity > 0.05F ? 80 + static_cast<int>(activity * 150.0F) : 120);
+    painter.setPen(QPen{edge_color, activity > 0.05F ? 1.0 + activity * 2.0 : 1.0});
     painter.drawLine(projected[edge.from].position, projected[edge.to].position);
   }
 
@@ -291,21 +309,36 @@ void NetworkViewport::paintEvent(QPaintEvent*) {
     const auto pulse = !active_path_.empty() && active_path_[animation_step_] == index;
     const auto hovered = hovered_node_ == index;
     const auto activity = normalized_activity(index);
-    if (static_cast<std::size_t>(index) % node_stride != 0 && activity <= 0.15F && !hovered)
+    if (static_cast<std::size_t>(index) % node_stride != 0 && activity <= 0.05F && !hovered)
       continue;
     const auto radius =
         pulse ? 10.0 : (hovered ? 8.0 : 5.0 + projected[index].depth + activity * 4.0);
     painter.setPen(QPen{hovered ? QColor{255, 255, 255} : QColor{25, 35, 50}, 1.5});
-    painter.setBrush(
-        pulse || activity > 0.75F
-            ? QColor{255, 190, 70}
-            : (active || activity > 0.15F ? QColor{58, 220, 184} : QColor{80, 135, 220}));
+    painter.setBrush(pulse ? QColor{255, 190, 70}
+                           : (active ? QColor{58, 220, 184} : activity_color(activity)));
     painter.drawEllipse(projected[index].position, radius, radius);
   }
 
   painter.setPen(QColor{185, 198, 215});
   painter.drawText(QRect{16, 12, width() - 32, 44}, Qt::AlignLeft | Qt::AlignTop,
                    tr("ЛКМ: вращение  •  Колесо: масштаб  •  Наведение: информация"));
+  if (!demonstration_) {
+    const auto active_neurons =
+        frame == nullptr
+            ? 0
+            : static_cast<int>(std::ranges::count_if(*frame, [activity_floor](const float value) {
+                return std::abs(value) > activity_floor;
+              }));
+    painter.setPen(QColor{145, 210, 195});
+    painter.drawText(QRect{16, 34, width() - 32, 24}, Qt::AlignLeft | Qt::AlignTop,
+                     activity_peak_ <= std::numeric_limits<float>::epsilon()
+                         ? tr("Активность отсутствует на всём запуске")
+                         : tr("Активных нейронов: %1/%2  •  лог. шкала: %3 … %4")
+                               .arg(active_neurons)
+                               .arg(nodes_.size())
+                               .arg(activity_floor, 0, 'g', 3)
+                               .arg(activity_peak_, 0, 'g', 3));
+  }
   painter.setPen(QColor{130, 145, 165});
   painter.drawText(
       QRect{16, height() - 34, width() - 32, 24}, Qt::AlignLeft | Qt::AlignVCenter,

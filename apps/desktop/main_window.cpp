@@ -41,6 +41,7 @@
 #include <algorithm>
 #include <nlohmann/json.hpp>
 
+#include "crash_diagnostics.hpp"
 #include "i18n/source_translator.hpp"
 #include "network_viewport.hpp"
 #include "python_execution_worker.hpp"
@@ -62,6 +63,10 @@ MainWindow::MainWindow(std::shared_ptr<DesktopLogger> logger, std::string endpoi
   tabs_->addTab(create_data_page(), tr("Данные"));
   tabs_->addTab(create_settings_page(), tr("Настройки"));
   setCentralWidget(tabs_);
+  connect(tabs_, &QTabWidget::currentChanged, this, [this](const int index) {
+    set_crash_checkpoint("workspace_tab_changed:" + std::to_string(index));
+    logger_->log(LogLevel::Debug, LogCategory::Ui, "workspace_tab_changed", {{"index", index}});
+  });
   statusBar()->showMessage(tr("Интерфейс готов"));
   logger_->log(LogLevel::Info, LogCategory::Application, "main_window_created");
   if (!endpoint_.empty()) {
@@ -171,6 +176,7 @@ QWidget* MainWindow::create_model_page() {
           [this] { timeline_timer_->setInterval(timeline_speed_->currentData().toInt()); });
   splitter->addWidget(network_viewport_);
   splitter->addWidget(request_history_);
+  splitter->handle(1)->setCursor(Qt::SizeHorCursor);
   splitter->setStretchFactor(0, 4);
   splitter->setStretchFactor(1, 1);
   layout->addWidget(toolbar);
@@ -243,7 +249,11 @@ QWidget* MainWindow::create_data_page() {
   list->setObjectName("datasetsTable");
   list->setHorizontalHeaderLabels(
       {tr("Набор"), tr("Версия"), tr("Нейроны"), tr("Связи"), tr("Контрольная сумма")});
-  list->horizontalHeader()->setStretchLastSection(true);
+  auto* datasets_header = list->horizontalHeader();
+  datasets_header->setSectionResizeMode(QHeaderView::ResizeToContents);
+  datasets_header->setSectionResizeMode(0, QHeaderView::Stretch);
+  datasets_header->setSectionResizeMode(4, QHeaderView::Stretch);
+  datasets_header->setSectionsMovable(false);
   layout->addWidget(actions);
   layout->addWidget(list);
   return page;
@@ -293,13 +303,16 @@ QWidget* MainWindow::create_settings_page() {
   auto* level = new QComboBox{logging};
   level->setObjectName("logLevelCombo");
   level->addItems({tr("Отладка"), tr("Информация"), tr("Предупреждение"), tr("Ошибка")});
-  level->setCurrentIndex(1);
+  const auto current_log_settings = logger_->settings();
+  level->setCurrentIndex(static_cast<int>(current_log_settings.minimum_level));
   auto* api = new QCheckBox{tr("Записывать API"), logging};
-  api->setChecked(true);
+  api->setChecked(current_log_settings.record_api);
   auto* python = new QCheckBox{tr("Записывать вывод Python"), logging};
-  python->setChecked(true);
+  python->setChecked(current_log_settings.record_python);
   auto* ui = new QCheckBox{tr("Записывать действия интерфейса"), logging};
+  ui->setChecked(current_log_settings.record_ui);
   auto* rendering = new QCheckBox{tr("Подробности 3D-рендера"), logging};
+  rendering->setChecked(current_log_settings.record_rendering);
   auto* apply = new QPushButton{tr("Применить логирование"), logging};
   logging_form->addRow(tr("Минимальный уровень:"), level);
   logging_form->addRow(api);
@@ -316,6 +329,12 @@ QWidget* MainWindow::create_settings_page() {
     settings.record_ui = ui->isChecked();
     settings.record_rendering = rendering->isChecked();
     logger_->set_settings(settings);
+    QSettings persisted;
+    persisted.setValue("logging/minimum_level", level->currentIndex());
+    persisted.setValue("logging/record_api", api->isChecked());
+    persisted.setValue("logging/record_python", python->isChecked());
+    persisted.setValue("logging/record_ui", ui->isChecked());
+    persisted.setValue("logging/record_rendering", rendering->isChecked());
     logger_->log(LogLevel::Info, LogCategory::Application, "logging_settings_changed");
     statusBar()->showMessage(tr("Настройки логирования применены"), 3000);
   });

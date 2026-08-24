@@ -2,7 +2,9 @@
 
 #include <grpcpp/grpcpp.h>
 
+#include <algorithm>
 #include <chrono>
+#include <functional>
 #include <thread>
 
 #include "flylab.grpc.pb.h"
@@ -66,7 +68,12 @@ bool DesktopApiClient::list_runs(std::vector<RunInfo>& runs, std::string& error)
   }
   runs.clear();
   runs.reserve(static_cast<std::size_t>(response.runs_size()));
-  for (const auto& run : response.runs()) runs.push_back({run.run_id(), run.status()});
+  for (const auto& run : response.runs())
+    runs.push_back({run.run_id(), run.status(), run.name(), run.created_at_ms(), run.group_id(),
+                    run.experiment_role(), run.input_neuron(), run.expected_joint_angle(),
+                    run.observed_joint_angle(), run.backend(), run.preferred_compute_device(),
+                    run.dataset_id(), run.dataset_version()});
+  std::ranges::sort(runs, std::greater{}, &RunInfo::created_at_ms);
   return true;
 }
 

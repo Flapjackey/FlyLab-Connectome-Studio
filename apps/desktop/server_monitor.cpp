@@ -94,6 +94,17 @@ void ServerMonitor::refresh() {
       QVariantMap value;
       value["id"] = QString::fromStdString(run.id);
       value["status"] = QString::fromStdString(run.status);
+      value["name"] = QString::fromStdString(run.name);
+      value["created_at_ms"] = run.created_at_ms;
+      value["group_id"] = QString::fromStdString(run.group_id);
+      value["experiment_role"] = QString::fromStdString(run.experiment_role);
+      value["input_neuron"] = QVariant::fromValue<qulonglong>(run.input_neuron);
+      value["expected_joint_angle"] = run.expected_joint_angle;
+      value["observed_joint_angle"] = run.observed_joint_angle;
+      value["backend"] = QString::fromStdString(run.backend);
+      value["preferred_compute_device"] = QString::fromStdString(run.preferred_compute_device);
+      value["dataset_id"] = QString::fromStdString(run.dataset_id);
+      value["dataset_version"] = QString::fromStdString(run.dataset_version);
       values.push_back(value);
     }
     emit runs_updated(values);

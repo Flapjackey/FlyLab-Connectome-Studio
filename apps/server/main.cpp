@@ -64,6 +64,7 @@ class ExperimentService final : public flylab::v1::ExperimentService::Service {
     response->add_capabilities("artifact-stream-v1");
     response->add_capabilities("gpu-telemetry-v1");
     response->add_capabilities("experiment-pair-v1");
+    response->add_capabilities("run-metadata-v1");
     response->add_capabilities("bounded-python-v1");
     response->add_capabilities("bounded-python-stream-v1");
     return grpc::Status::OK;
@@ -178,6 +179,29 @@ class ExperimentService final : public flylab::v1::ExperimentService::Service {
       auto* run = response->add_runs();
       run->set_run_id(id);
       run->set_status(value);
+      try {
+        const auto manifest = flylab::parse_run_manifest(store_.manifest(id));
+        run->set_name(manifest.name);
+        run->set_group_id(manifest.group_id);
+        run->set_experiment_role(flylab::to_string(manifest.experiment_role));
+        run->set_input_neuron(manifest.input_neuron);
+        run->set_expected_joint_angle(manifest.expected_joint_angle);
+        run->set_observed_joint_angle(manifest.observed_joint_angle);
+        run->set_backend(manifest.backend_kind);
+        run->set_preferred_compute_device(manifest.preferred_compute_device);
+        run->set_dataset_id(manifest.dataset_id);
+        run->set_dataset_version(manifest.dataset_version);
+      } catch (const std::exception&) {
+        // Keep damaged legacy runs visible with their id and status.
+      }
+      std::ifstream events{store_.events_path(id)};
+      std::string first_event;
+      if (std::getline(events, first_event)) {
+        try {
+          run->set_created_at_ms(flylab::parse_run_event(first_event).timestamp_ms);
+        } catch (const std::exception&) {
+        }
+      }
     }
     return grpc::Status::OK;
   }
@@ -276,8 +300,7 @@ class ExperimentService final : public flylab::v1::ExperimentService::Service {
   }
 
  private:
-  using PythonEventEmitter =
-      std::function<void(const std::string& type, const std::string& text)>;
+  using PythonEventEmitter = std::function<void(const std::string& type, const std::string& text)>;
 
   grpc::Status execute_python_script(
       const flylab::v1::ExecutePythonScriptRequest& request,
@@ -292,7 +315,8 @@ class ExperimentService final : public flylab::v1::ExperimentService::Service {
                 "Python base manifest must use standalone experiment role"};
       if (emit) emit("status", "executing");
       const auto execution = python_runner_.execute(
-          request.source(), [emit](const std::string& text) {
+          request.source(),
+          [emit](const std::string& text) {
             if (emit) emit("stdout", text);
           },
           cancellation_requested);

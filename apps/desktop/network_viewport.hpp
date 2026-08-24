@@ -19,6 +19,7 @@ class NetworkViewport final : public QWidget {
   [[nodiscard]] int time_step_count() const { return static_cast<int>(activity_.size()); }
   [[nodiscard]] int model_step_at(int trace_index) const;
   [[nodiscard]] int current_trace_index() const { return current_step_; }
+  [[nodiscard]] float activity_peak() const { return activity_peak_; }
   [[nodiscard]] bool has_coordinate_layout() const { return !layout_kind_.isEmpty(); }
   [[nodiscard]] QString layout_kind() const { return layout_kind_; }
   [[nodiscard]] QString coordinate_space() const { return coordinate_space_; }
@@ -72,6 +73,7 @@ class NetworkViewport final : public QWidget {
   std::vector<Edge> edges_;
   std::vector<std::vector<float>> activity_;
   std::vector<int> activity_steps_;
+  float activity_peak_{};
   std::vector<int> active_path_;
   QPoint drag_origin_;
   float yaw_{-0.45F};

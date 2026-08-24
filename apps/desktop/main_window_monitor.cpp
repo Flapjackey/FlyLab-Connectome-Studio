@@ -1,4 +1,6 @@
+#include <QAbstractItemView>
 #include <QComboBox>
+#include <QDateTime>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHeaderView>
@@ -15,6 +17,7 @@
 #include <QThread>
 #include <QVBoxLayout>
 
+#include "crash_diagnostics.hpp"
 #include "main_window.hpp"
 #include "network_viewport.hpp"
 #include "server_monitor.hpp"
@@ -24,11 +27,17 @@ namespace flylab::desktop {
 QWidget* MainWindow::create_runs_page() {
   auto* page = new QWidget{this};
   auto* layout = new QVBoxLayout{page};
-  runs_table_ = new QTableWidget{0, 5, page};
+  runs_table_ = new QTableWidget{0, 9, page};
   runs_table_->setObjectName("runsTable");
-  runs_table_->setHorizontalHeaderLabels(
-      {tr("Идентификатор запуска"), tr("Статус"), tr("Прогресс"), tr("Вычислитель"), tr("Время")});
-  runs_table_->horizontalHeader()->setStretchLastSection(true);
+  runs_table_->setHorizontalHeaderLabels({tr("Дата и время"), tr("Эксперимент"), tr("Роль"),
+                                          tr("Вход"), tr("Сигнал"), tr("Статус"), tr("Вычислитель"),
+                                          tr("Группа"), tr("Короткий ID")});
+  runs_table_->setAlternatingRowColors(true);
+  runs_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+  auto* runs_header = runs_table_->horizontalHeader();
+  runs_header->setSectionResizeMode(QHeaderView::ResizeToContents);
+  runs_header->setSectionResizeMode(1, QHeaderView::Stretch);
+  runs_header->setSectionsMovable(false);
 
   auto* telemetry = new QGroupBox{tr("Телеметрия вычислительного устройства"), page};
   telemetry->setObjectName("gpuTelemetryPanel");
@@ -58,9 +67,11 @@ QWidget* MainWindow::create_runs_page() {
             if (row < 0 || monitor_ == nullptr) return;
             const auto* item = runs_table_->item(row, 0);
             if (item == nullptr) return;
+            const auto run_id = item->data(Qt::UserRole).toString();
+            if (run_id.isEmpty()) return;
             run_log_view_->setPlainText(tr("Загрузка событий…"));
             QMetaObject::invokeMethod(monitor_, "set_run_id", Qt::QueuedConnection,
-                                      Q_ARG(QString, item->text()));
+                                      Q_ARG(QString, run_id));
           });
   layout->addWidget(telemetry);
   layout->addWidget(runs_table_, 2);
@@ -132,19 +143,65 @@ void MainWindow::update_devices(const QVariantList& devices) {
 void MainWindow::update_runs(const QVariantList& runs) {
   QString selected_run;
   if (const auto* selected = runs_table_->item(runs_table_->currentRow(), 0); selected != nullptr)
-    selected_run = selected->text();
+    selected_run = selected->data(Qt::UserRole).toString();
   runs_table_->setRowCount(runs.size());
   for (int row = 0; row < runs.size(); ++row) {
     const auto run = runs[row].toMap();
+    const auto id = run.value("id").toString();
     const auto status = run.value("status").toString();
-    runs_table_->setItem(row, 0, new QTableWidgetItem{run.value("id").toString()});
-    runs_table_->setItem(row, 1, new QTableWidgetItem{localized_run_state(status)});
+    const auto name =
+        run.value("name").toString().isEmpty() ? tr("Без названия") : run.value("name").toString();
+    const auto role = run.value("experiment_role").toString();
+    const auto role_text = role == "control"        ? tr("Контроль")
+                           : role == "perturbation" ? tr("Возмущение")
+                           : role == "standalone"   ? tr("Отдельный запуск")
+                                                    : tr("Неизвестно");
+    const auto created_at_ms = run.value("created_at_ms").toLongLong();
+    const auto has_metadata = created_at_ms > 0 || !run.value("name").toString().isEmpty();
+    const auto created = created_at_ms > 0 ? QDateTime::fromMSecsSinceEpoch(created_at_ms)
+                                                 .toLocalTime()
+                                                 .toString("dd.MM.yyyy HH:mm:ss")
+                                           : tr("Время неизвестно");
+    const auto expected = run.value("expected_joint_angle").toDouble();
+    const auto observed = run.value("observed_joint_angle").toDouble();
+    const auto signal = has_metadata ? tr("%1 → %2 (Δ %3)")
+                                           .arg(expected, 0, 'g', 5)
+                                           .arg(observed, 0, 'g', 5)
+                                           .arg(observed - expected, 0, 'g', 5)
+                                     : QString{"—"};
+    const auto backend = run.value("backend").toString();
+    const auto preferred_device = run.value("preferred_compute_device").toString();
+    const auto compute = !preferred_device.isEmpty() ? preferred_device
+                         : backend == "cuda"         ? QString{"CUDA"}
+                         : backend == "cpu"          ? QString{"CPU"}
+                                                     : QString{"—"};
+    const auto group = run.value("group_id").toString();
+    const auto short_group = group.isEmpty() ? QString{"—"} : group.left(8);
+    const auto short_id = id.size() <= 18 ? id : id.left(8) + QString{"…"} + id.right(7);
+    auto* created_item = new QTableWidgetItem{created};
+    created_item->setData(Qt::UserRole, id);
+    created_item->setData(Qt::UserRole + 1, name + QString{" — "} + role_text);
+    const auto details =
+        tr("Полный ID: %1\nГруппа: %2\nНабор данных: %3 %4")
+            .arg(id, group.isEmpty() ? tr("нет") : group, run.value("dataset_id").toString(),
+                 run.value("dataset_version").toString());
+    created_item->setToolTip(details);
+    runs_table_->setItem(row, 0, created_item);
+    runs_table_->setItem(row, 1, new QTableWidgetItem{name});
+    runs_table_->setItem(row, 2, new QTableWidgetItem{role_text});
     runs_table_->setItem(
-        row, 2, new QTableWidgetItem{status == "completed" ? QString{"100%"} : QString{"—"}});
-    runs_table_->setItem(row, 3, new QTableWidgetItem{tr("по манифесту")});
-    runs_table_->setItem(row, 4, new QTableWidgetItem{QString{"—"}});
-    if (!selected_run.isEmpty() && run.value("id").toString() == selected_run)
-      runs_table_->setCurrentCell(row, 0);
+        row, 3,
+        new QTableWidgetItem{has_metadata
+                                 ? tr("Нейрон %1").arg(run.value("input_neuron").toULongLong())
+                                 : QString{"—"}});
+    runs_table_->setItem(row, 4, new QTableWidgetItem{signal});
+    runs_table_->setItem(row, 5, new QTableWidgetItem{localized_run_state(status)});
+    runs_table_->setItem(row, 6, new QTableWidgetItem{compute});
+    runs_table_->setItem(row, 7, new QTableWidgetItem{short_group});
+    auto* id_item = new QTableWidgetItem{short_id};
+    id_item->setToolTip(id);
+    runs_table_->setItem(row, 8, id_item);
+    if (!selected_run.isEmpty() && id == selected_run) runs_table_->setCurrentCell(row, 0);
   }
   if (selected_run.isEmpty() && !runs.isEmpty()) runs_table_->setCurrentCell(0, 0);
 }
@@ -179,20 +236,25 @@ void MainWindow::update_telemetry(const QVariantMap& telemetry) {
 
 void MainWindow::update_run_events(const QString& run_id, const QVariantList& events) {
   const auto* selected = runs_table_->item(runs_table_->currentRow(), 0);
-  if (selected == nullptr || selected->text() != run_id) return;
-  QStringList lines;
+  if (selected == nullptr || selected->data(Qt::UserRole).toString() != run_id) return;
+  QStringList lines{
+      tr("Журнал: %1\nПолный ID: %2").arg(selected->data(Qt::UserRole + 1).toString(), run_id)};
   for (const auto& entry : events) {
     const auto event = entry.toMap();
+    const auto timestamp = QDateTime::fromMSecsSinceEpoch(event.value("timestamp_ms").toLongLong())
+                               .toLocalTime()
+                               .toString("dd.MM.yyyy HH:mm:ss.zzz");
     lines.push_back(
         tr("%1  %2  %3")
-            .arg(event.value("timestamp_ms").toLongLong())
+            .arg(timestamp)
             .arg(event.value("type").toString(), event.value("payload_json").toString()));
   }
-  run_log_view_->setPlainText(lines.join('\n'));
+  run_log_view_->setPlainText(lines.join("\n\n"));
 }
 
 void MainWindow::load_run_visualization(const QString& run_id, const QString& network_json,
                                         const QString& activity_csv) {
+  set_crash_checkpoint("run_visualization_begin:" + run_id.toStdString());
   QString error;
   if (!network_viewport_->load_run_artifacts(network_json, activity_csv, error)) {
     statusBar()->showMessage(error, 7000);
@@ -209,8 +271,12 @@ void MainWindow::load_run_visualization(const QString& run_id, const QString& ne
           ? tr("координаты: %1 (%2)")
                 .arg(network_viewport_->layout_kind(), network_viewport_->coordinate_space())
           : tr("синтетическая сфера");
-  model_mode_->setText(tr("Запуск %1 • %2 нейронов • %3 связей • %4")
-                           .arg(run_id)
+  const auto* selected = runs_table_->item(runs_table_->currentRow(), 0);
+  const auto display_name = selected == nullptr || selected->data(Qt::UserRole).toString() != run_id
+                                ? run_id
+                                : selected->data(Qt::UserRole + 1).toString();
+  model_mode_->setText(tr("%1 • %2 нейронов • %3 связей • %4")
+                           .arg(display_name)
                            .arg(network_viewport_->node_count())
                            .arg(network_viewport_->edge_count())
                            .arg(layout));
@@ -220,6 +286,7 @@ void MainWindow::load_run_visualization(const QString& run_id, const QString& ne
                 {"neurons", network_viewport_->node_count()},
                 {"edges", network_viewport_->edge_count()},
                 {"steps", network_viewport_->time_step_count()}});
+  set_crash_checkpoint("run_visualization_end:" + run_id.toStdString());
 }
 
 void MainWindow::handle_monitor_error(const QString& operation, const QString& message) {

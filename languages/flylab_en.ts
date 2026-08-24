@@ -3,6 +3,24 @@
 <TS version="2.1" language="en_US" sourcelanguage="ru_RU">
   <context>
     <name>FlyLab</name>
+    <message><source>Дата и время</source><translation>Date and time</translation></message>
+    <message><source>Роль</source><translation>Role</translation></message>
+    <message><source>Вход</source><translation>Input</translation></message>
+    <message><source>Сигнал</source><translation>Signal</translation></message>
+    <message><source>Группа</source><translation>Group</translation></message>
+    <message><source>Короткий ID</source><translation>Short ID</translation></message>
+    <message><source>Без названия</source><translation>Untitled</translation></message>
+    <message><source>Отдельный запуск</source><translation>Standalone run</translation></message>
+    <message><source>Неизвестно</source><translation>Unknown</translation></message>
+    <message><source>Время неизвестно</source><translation>Time unknown</translation></message>
+    <message><source>%1 → %2 (Δ %3)</source><translation>%1 → %2 (Δ %3)</translation></message>
+    <message><source>Нейрон %1</source><translation>Neuron %1</translation></message>
+    <message><source>нет</source><translation>none</translation></message>
+    <message><source>Полный ID: %1&#10;Группа: %2&#10;Набор данных: %3 %4</source><translation>Full ID: %1&#10;Group: %2&#10;Dataset: %3 %4</translation></message>
+    <message><source>Журнал: %1&#10;Полный ID: %2</source><translation>Log: %1&#10;Full ID: %2</translation></message>
+    <message><source>%1 • %2 нейронов • %3 связей • %4</source><translation>%1 • %2 neurons • %3 connections • %4</translation></message>
+    <message><source>Активность отсутствует на всём запуске</source><translation>No activity in this run</translation></message>
+    <message><source>Активных нейронов: %1/%2  •  лог. шкала: %3 … %4</source><translation>Active neurons: %1/%2  •  log scale: %3 … %4</translation></message>
     <message><source>Сначала подключитесь к серверу</source><translation>Connect to the server first</translation></message>
     <message><source>Выполнить через ограниченный API сервера</source><translation>Execute through the bounded server API</translation></message>
     <message><source>Здесь появятся stdout, stderr и идентификаторы запусков.</source><translation>stdout, stderr, and run identifiers will appear here.</translation></message>

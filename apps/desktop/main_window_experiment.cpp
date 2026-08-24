@@ -16,6 +16,7 @@
 #include <QVBoxLayout>
 #include <nlohmann/json.hpp>
 
+#include "crash_diagnostics.hpp"
 #include "main_window.hpp"
 #include "server_monitor.hpp"
 
@@ -336,6 +337,8 @@ void MainWindow::update_experiment_pair_status(const QVariantMap& status) {
 }
 
 void MainWindow::show_experiment_comparison(const QVariantMap& comparison) {
+  const auto group_id = comparison.value("group_id").toString();
+  set_crash_checkpoint("experiment_comparison_begin:" + group_id.toStdString());
   const auto row = [&comparison](const QString& title, const QString& key, const int precision) {
     return tr("%1: контроль %2 | возмущение %3 | Δ %4")
         .arg(title)
@@ -353,6 +356,7 @@ void MainWindow::show_experiment_comparison(const QVariantMap& comparison) {
   submit_experiment_button_->setEnabled(true);
   logger_->log(LogLevel::Info, LogCategory::Api, "experiment_pair_compared",
                {{"group_id", comparison.value("group_id").toString().toStdString()}});
+  set_crash_checkpoint("experiment_comparison_end:" + group_id.toStdString());
 }
 
 }  // namespace flylab::desktop

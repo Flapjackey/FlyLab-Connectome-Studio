@@ -2,14 +2,20 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QEventLoop>
+#include <QHeaderView>
 #include <QImage>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QSlider>
 #include <QSpinBox>
+#include <QSplitter>
 #include <QTabWidget>
+#include <QTableWidget>
 #include <QTimer>
+#include <QTreeView>
+#include <QWindow>
 #include <cassert>
+#include <cmath>
 #include <memory>
 #include <set>
 
@@ -61,6 +67,7 @@ int main(int argc, char** argv) {
     assert(viewport->layout_kind() == "source_coordinates");
     assert(viewport->coordinate_space() == "test-space");
     assert(viewport->time_step_count() == 2);
+    assert(std::abs(viewport->activity_peak() - 1.0F) < 0.0001F);
     assert(viewport->model_step_at(0) == 9);
     assert(viewport->model_step_at(1) == 49);
     auto* timeline = window.findChild<QSlider*>("activityTimeline");
@@ -76,8 +83,17 @@ int main(int argc, char** argv) {
     assert(timeline->isEnabled());
     assert(timeline->maximum() == 1);
     assert(timeline_play->isEnabled());
+    viewport->resize(800, 600);
+    viewport->select_trace(0);
+    QImage first_frame{viewport->size(), QImage::Format_ARGB32};
+    first_frame.fill(Qt::transparent);
+    viewport->render(&first_frame);
     timeline->setValue(1);
     assert(viewport->current_trace_index() == 1);
+    QImage second_frame{viewport->size(), QImage::Format_ARGB32};
+    second_frame.fill(Qt::transparent);
+    viewport->render(&second_frame);
+    assert(first_frame != second_frame);
     assert(timeline_position->text().contains("49"));
     timeline_previous->trigger();
     assert(viewport->current_trace_index() == 0);
@@ -113,13 +129,13 @@ int main(int argc, char** argv) {
       QImage window_image{window.size(), QImage::Format_ARGB32};
       window_image.fill(Qt::transparent);
       window.render(&window_image);
-      assert(window_image.save(window_screenshot_path));
+      if (!window_image.save(window_screenshot_path)) return 2;
     }
     QImage viewport_image{viewport->size(), QImage::Format_ARGB32};
     viewport_image.fill(Qt::transparent);
     viewport->render(&viewport_image);
     const auto screenshot_path = qEnvironmentVariable("FLYLAB_TEST_SCREENSHOT");
-    if (!screenshot_path.isEmpty()) assert(viewport_image.save(screenshot_path));
+    if (!screenshot_path.isEmpty() && !viewport_image.save(screenshot_path)) return 2;
     std::set<QRgb> viewport_colors;
     for (int y = 0; y < viewport_image.height(); ++y)
       for (int x = 0; x < viewport_image.width(); ++x)
@@ -146,8 +162,29 @@ int main(int argc, char** argv) {
     assert(window.findChild<QWidget*>("modelSteps") != nullptr);
     assert(window.findChild<QWidget*>("modelTraceStride") != nullptr);
     assert(window.findChild<QWidget*>("pythonEditor") != nullptr);
-    assert(window.findChild<QWidget*>("runsTable") != nullptr);
-    assert(window.findChild<QWidget*>("datasetsTable") != nullptr);
+    auto* runs_table = window.findChild<QTableWidget*>("runsTable");
+    assert(runs_table != nullptr);
+    assert(runs_table->columnCount() == 9);
+    const auto* runs_header = runs_table->horizontalHeader();
+    for (int section = 0; section < runs_header->count(); ++section)
+      assert(runs_header->sectionResizeMode(section) != QHeaderView::Interactive);
+    auto* datasets_table = window.findChild<QTableWidget*>("datasetsTable");
+    assert(datasets_table != nullptr);
+    const auto* datasets_header = datasets_table->horizontalHeader();
+    for (int section = 0; section < datasets_header->count(); ++section)
+      assert(datasets_header->sectionResizeMode(section) != QHeaderView::Interactive);
+    const auto* project_tree = window.findChild<QTreeView*>("projectTree");
+    assert(project_tree != nullptr);
+    assert(project_tree->header()->sectionResizeMode(0) != QHeaderView::Interactive);
+    const auto splitters = window.findChildren<QSplitter*>();
+    assert(splitters.size() == 2);
+    for (const auto* splitter : splitters) {
+      assert(splitter->count() == 2);
+      assert(splitter->handle(1)->cursor().shape() == Qt::SizeHorCursor);
+      assert(window.windowHandle() != nullptr);
+      window.windowHandle()->setCursor(splitter->handle(1)->cursor());
+    }
+    window.windowHandle()->unsetCursor();
     assert(window.findChild<QWidget*>("logLevelCombo") != nullptr);
     assert(window.findChild<QWidget*>("computeDeviceCombo") != nullptr);
     assert(window.findChild<QWidget*>("gpuTelemetryPanel") != nullptr);
@@ -202,7 +239,7 @@ int main(int argc, char** argv) {
       QImage image{window.size(), QImage::Format_ARGB32};
       image.fill(Qt::transparent);
       window.render(&image);
-      assert(image.save(english_screenshot_path));
+      if (!image.save(english_screenshot_path)) return 2;
     }
   }
   application.removeTranslator(&english);

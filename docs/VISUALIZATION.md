@@ -27,7 +27,7 @@ Selecting a completed run in **Runs and logs** triggers one download attempt for
 
 1. replaces the labelled demonstration topology;
 2. lists every recorded activity step in the history panel;
-3. colors neurons by normalized activity magnitude for the selected step;
+3. colors neurons by activity magnitude on one log scale shared by the whole run;
 4. highlights edges when both endpoints are active;
 5. shows source ID, cell type, role and activity on hover.
 
@@ -41,8 +41,13 @@ Source coordinates are centred and uniformly scaled for display without
 changing their relative geometry; the original values remain visible on hover.
 When no reviewed coordinates exist, the deterministic sphere is explicitly
 labelled synthetic. It preserves graph identity and interaction, not anatomical
-position. Bright edges indicate
-simultaneous endpoint activity, not proven causal signal propagation.
+position. The scene displays the active-neuron count and the numeric limits of
+its nine-order logarithmic scale. A shared scale makes consecutive frames
+comparable and keeps weak downstream activity visible when the stimulated input
+is much stronger. Values below the displayed floor are treated as visually
+inactive, but remain unchanged in `activity.csv`. Blue through turquoise to
+orange means increasing magnitude. Bright edges indicate simultaneous endpoint
+activity, not proven causal signal propagation.
 
 The code-native renderer applies deterministic level-of-detail only to drawing:
 at low zoom it samples inactive nodes and edges to protect UI latency, while

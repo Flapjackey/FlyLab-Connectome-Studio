@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QFileSystemModel>
 #include <QFontDatabase>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMetaObject>
@@ -59,6 +60,8 @@ QWidget* MainWindow::create_code_page() {
   project_tree_->setColumnHidden(1, true);
   project_tree_->setColumnHidden(2, true);
   project_tree_->setColumnHidden(3, true);
+  project_tree_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+  project_tree_->header()->setSectionsMovable(false);
   auto* editor_panel = new QWidget{splitter};
   auto* editor_layout = new QVBoxLayout{editor_panel};
   current_python_file_ = new QLabel{tr("Новый несохранённый сценарий"), editor_panel};
@@ -83,6 +86,7 @@ QWidget* MainWindow::create_code_page() {
   editor_layout->addWidget(python_output_);
   splitter->addWidget(project_tree_);
   splitter->addWidget(editor_panel);
+  splitter->handle(1)->setCursor(Qt::SizeHorCursor);
   splitter->setStretchFactor(1, 4);
   connect(open_project, &QAction::triggered, this, &MainWindow::choose_python_project);
   connect(save, &QAction::triggered, this, &MainWindow::save_python_file);

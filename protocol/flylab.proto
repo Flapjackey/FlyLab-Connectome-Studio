@@ -84,6 +84,17 @@ message ArtifactChunk {
 message Run {
   string run_id = 1;
   string status = 2;
+  string name = 3;
+  int64 created_at_ms = 4;
+  string group_id = 5;
+  string experiment_role = 6;
+  uint64 input_neuron = 7;
+  double expected_joint_angle = 8;
+  double observed_joint_angle = 9;
+  string backend = 10;
+  string preferred_compute_device = 11;
+  string dataset_id = 12;
+  string dataset_version = 13;
 }
 message RunEvent {
   string run_id = 1;
