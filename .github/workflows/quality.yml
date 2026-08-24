@@ -1,0 +1,44 @@
+name: Quality
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository:
+    name: Repository and documentation
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check translations
+        shell: pwsh
+        run: ./scripts/check_translations.ps1
+      - name: Check repository
+        shell: pwsh
+        run: ./scripts/check_repository.ps1
+
+  linux-cpu:
+    name: Linux CPU build and tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            build-essential cmake ninja-build pkg-config \
+            libgrpc++-dev protobuf-compiler protobuf-compiler-grpc \
+            libprotobuf-dev nlohmann-json3-dev python3 util-linux
+      - name: Configure
+        run: cmake --preset linux-server-debug
+      - name: Build
+        run: cmake --build --preset linux-server-debug --parallel 2
+      - name: Test
+        run: ctest --preset linux-server-debug --output-on-failure

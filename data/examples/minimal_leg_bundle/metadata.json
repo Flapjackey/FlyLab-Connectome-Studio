@@ -1,0 +1,14 @@
+{
+  "bundle_schema_version": 1,
+  "dataset_id": "synthetic-minimal",
+  "dataset_version": "v0",
+  "neuron_count": 5,
+  "edge_count": 5,
+  "layout": {
+    "file": "layout.csv",
+    "kind": "synthetic_layout",
+    "coordinate_space": "flylab_demo",
+    "units": "arbitrary"
+  },
+  "provenance": "FlyLab infrastructure control; not biological data"
+}

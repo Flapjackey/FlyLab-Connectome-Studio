@@ -1,0 +1,2 @@
+# BANC v888 descending neuron DNp32; banc_888_id from the frozen metadata.
+720575941472733451

@@ -1,0 +1,137 @@
+syntax = "proto3";
+
+package flylab.v1;
+
+service ExperimentService {
+  rpc Handshake(HandshakeRequest) returns (HandshakeResponse);
+  rpc SubmitExperiment(SubmitExperimentRequest) returns (SubmitExperimentResponse);
+  rpc SubmitExperimentPair(SubmitExperimentPairRequest) returns (SubmitExperimentPairResponse);
+  rpc GetRun(GetRunRequest) returns (Run);
+  rpc StreamRunEvents(StreamRunEventsRequest) returns (stream RunEvent);
+  rpc ListRunEvents(ListRunEventsRequest) returns (ListRunEventsResponse);
+  rpc CancelRun(CancelRunRequest) returns (Run);
+  rpc ListRuns(ListRunsRequest) returns (ListRunsResponse);
+  rpc ListArtifacts(ListArtifactsRequest) returns (ListArtifactsResponse);
+  rpc DownloadArtifact(DownloadArtifactRequest) returns (stream ArtifactChunk);
+  rpc ListComputeDevices(ListComputeDevicesRequest) returns (ListComputeDevicesResponse);
+  rpc GetDeviceTelemetry(DeviceTelemetryRequest) returns (DeviceTelemetry);
+  rpc ExecutePythonScript(ExecutePythonScriptRequest) returns (ExecutePythonScriptResponse);
+  rpc StreamPythonScript(ExecutePythonScriptRequest) returns (stream PythonScriptEvent);
+}
+
+message HandshakeRequest {
+  uint32 api_version = 1;
+  string client_name = 2;
+  string client_version = 3;
+}
+message HandshakeResponse {
+  uint32 api_version = 1;
+  string server_version = 2;
+  string status = 3;
+  repeated string capabilities = 4;
+}
+message SubmitExperimentRequest {
+  string manifest_json = 1;
+}
+message SubmitExperimentResponse {
+  string run_id = 1;
+}
+message SubmitExperimentPairRequest {
+  string control_manifest_json = 1;
+  string perturbation_manifest_json = 2;
+}
+message SubmitExperimentPairResponse {
+  string group_id = 1;
+  string control_run_id = 2;
+  string perturbation_run_id = 3;
+}
+message GetRunRequest {
+  string run_id = 1;
+}
+message StreamRunEventsRequest {
+  string run_id = 1;
+}
+message ListRunEventsRequest {
+  string run_id = 1;
+}
+message ListRunEventsResponse {
+  repeated RunEvent events = 1;
+}
+message CancelRunRequest {
+  string run_id = 1;
+}
+message ListRunsRequest {}
+message ListRunsResponse {
+  repeated Run runs = 1;
+}
+message ListArtifactsRequest {
+  string run_id = 1;
+}
+message Artifact {
+  string name = 1;
+  uint64 size_bytes = 2;
+}
+message ListArtifactsResponse {
+  repeated Artifact artifacts = 1;
+}
+message DownloadArtifactRequest {
+  string run_id = 1;
+  string name = 2;
+}
+message ArtifactChunk {
+  bytes data = 1;
+}
+message Run {
+  string run_id = 1;
+  string status = 2;
+}
+message RunEvent {
+  string run_id = 1;
+  int64 timestamp_ms = 2;
+  string type = 3;
+  string payload_json = 4;
+}
+message ListComputeDevicesRequest {}
+message ComputeDevice {
+  string id = 1;
+  string name = 2;
+  string kind = 3;
+  string uuid = 4;
+  uint64 memory_total_bytes = 5;
+  bool telemetry_available = 6;
+  bool execution_available = 7;
+  string execution_message = 8;
+}
+message ListComputeDevicesResponse {
+  repeated ComputeDevice devices = 1;
+}
+message DeviceTelemetryRequest {
+  string device_id = 1;
+}
+message DeviceTelemetry {
+  string device_id = 1;
+  int64 timestamp_ms = 2;
+  bool available = 3;
+  double utilization_percent = 4;
+  uint64 memory_used_bytes = 5;
+  uint64 memory_total_bytes = 6;
+  double temperature_celsius = 7;
+  double power_watts = 8;
+  string message = 9;
+}
+message ExecutePythonScriptRequest {
+  string source = 1;
+  string base_manifest_json = 2;
+}
+message ExecutePythonScriptResponse {
+  string status = 1;
+  string stdout_text = 2;
+  string stderr_text = 3;
+  string plan_json = 4;
+  repeated string run_ids = 5;
+}
+message PythonScriptEvent {
+  string type = 1;
+  string text = 2;
+  ExecutePythonScriptResponse result = 3;
+}

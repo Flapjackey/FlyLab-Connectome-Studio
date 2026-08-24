@@ -1,0 +1,161 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "linux-server-debug",
+      "displayName": "FlyLab Linux Server Debug",
+      "description": "Linux/WSL server, worker and scientific core",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FLYLAB_BUILD_SERVER_COMPONENTS": "ON",
+        "FLYLAB_BUILD_DESKTOP": "OFF",
+        "FLYLAB_WARNINGS_AS_ERRORS": "ON"
+      },
+      "vendor": {
+        "microsoft.com/VisualStudioSettings/CMake/1.0": {
+          "hostOS": [
+            "Linux"
+          ]
+        }
+      }
+    },
+    {
+      "name": "linux-server-release",
+      "displayName": "FlyLab Linux Server Release",
+      "inherits": "linux-server-debug",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "linux-cuda-debug",
+      "displayName": "FlyLab Linux CUDA Debug",
+      "description": "Linux/WSL server with CUDA 12.9 for Volta and Ampere GPUs",
+      "inherits": "linux-server-debug",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "FLYLAB_BUILD_CUDA": "ON",
+        "CMAKE_CUDA_COMPILER": "/usr/local/cuda-12.9/bin/nvcc",
+        "CMAKE_CUDA_ARCHITECTURES": "70;86"
+      }
+    },
+    {
+      "name": "linux-cuda-release",
+      "displayName": "FlyLab Linux CUDA Release",
+      "inherits": "linux-cuda-debug",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "windows-desktop-debug",
+      "displayName": "FlyLab Windows Desktop Debug",
+      "description": "Native Windows Qt/gRPC desktop client",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FLYLAB_BUILD_SERVER_COMPONENTS": "OFF",
+        "FLYLAB_BUILD_DESKTOP": "ON",
+        "FLYLAB_WARNINGS_AS_ERRORS": "ON",
+        "VCPKG_INSTALLED_DIR": "$env{USERPROFILE}/.vcpkg/flylab"
+      },
+      "vendor": {
+        "microsoft.com/VisualStudioSettings/CMake/1.0": {
+          "hostOS": [
+            "Windows"
+          ]
+        }
+      }
+    },
+    {
+      "name": "windows-desktop-release",
+      "displayName": "FlyLab Windows Desktop Release",
+      "inherits": "windows-desktop-debug",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-server-debug",
+      "configurePreset": "linux-server-debug"
+    },
+    {
+      "name": "linux-server-release",
+      "configurePreset": "linux-server-release"
+    },
+    {
+      "name": "linux-cuda-debug",
+      "configurePreset": "linux-cuda-debug"
+    },
+    {
+      "name": "linux-cuda-release",
+      "configurePreset": "linux-cuda-release"
+    },
+    {
+      "name": "windows-desktop-debug",
+      "configurePreset": "windows-desktop-debug"
+    },
+    {
+      "name": "windows-desktop-release",
+      "configurePreset": "windows-desktop-release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "linux-server-debug",
+      "configurePreset": "linux-server-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-desktop-debug",
+      "configurePreset": "windows-desktop-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-server-release",
+      "configurePreset": "linux-server-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-cuda-debug",
+      "configurePreset": "linux-cuda-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-cuda-release",
+      "configurePreset": "linux-cuda-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-desktop-release",
+      "configurePreset": "windows-desktop-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

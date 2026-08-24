@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "id": "synthetic-minimal-v0",
+      "display_name": "FlyLab demo — 5 neurons",
+      "description": "Small synthetic network for checking the client and API.",
+      "experiment_name": "self-generated versus external",
+      "dataset": { "id": "synthetic-minimal", "version": "v0" },
+      "network": {
+        "bundle_path": "data/examples/minimal_leg_bundle",
+        "neuron_count": 5,
+        "input_neuron": 0,
+        "output_neuron": 4
+      },
+      "model": { "leak": 0.2, "gain": 1.0, "steps": 50, "trace_stride": 1 },
+      "provenance": { "structure": "known", "pathways": "inferred", "weights": "assumed" }
+    },
+    {
+      "id": "banc-v888-dnp32-h1-n2000-v2",
+      "display_name": "BANC v888 — DNp32 one-hop",
+      "description": "Real BANC engineering slice: 173 neurons and 662 directed edges.",
+      "experiment_name": "BANC v888 DNp32 engineering slice",
+      "dataset": { "id": "banc", "version": "v888" },
+      "network": {
+        "bundle_path": "data/imported/banc-v888-dnp32-h1-n2000-v2",
+        "neuron_count": 173,
+        "input_neuron": 0,
+        "output_neuron": 152
+      },
+      "model": { "leak": 0.2, "gain": 0.8, "steps": 50, "trace_stride": 5 },
+      "provenance": { "structure": "known", "pathways": "inferred", "weights": "inferred" }
+    }
+  ]
+}

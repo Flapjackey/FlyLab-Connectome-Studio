@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "self_vs_external_self_generated_v0",
+  "seed": 42,
+  "dataset": { "id": "synthetic-minimal", "version": "v0" },
+  "model": { "kind": "rate", "backend": "cpu", "leak": 0.2, "gain": 1.0, "steps": 50 },
+  "network": {
+    "bundle_path": "data/examples/minimal_leg_bundle",
+    "neuron_count": 5,
+    "input_neuron": 0,
+    "output_neuron": 4
+  },
+  "scenario": { "origin": "self_generated", "expected_joint_angle": 0.70, "observed_joint_angle": 0.35 },
+  "experiment": {
+    "group_id": "example-self-vs-external-v0",
+    "role": "control",
+    "provenance": { "structure": "known", "pathways": "inferred", "weights": "assumed" }
+  },
+  "execution": { "preferred_compute_device": "" }
+}

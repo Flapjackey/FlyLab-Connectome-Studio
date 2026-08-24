@@ -1,0 +1,5 @@
+root_id,resolved_type,flow,nt_type,x_nm,y_nm,z_nm
+101,prop_input,sensory,ACH,10,20,30
+102,local_integrator,intrinsic,GABA,15,22,31
+103,descending_output,descending,ACH,25,40,35
+999,unselected,other,GLUT,99,99,99

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "name": "BANC v888 DNp32 one-hop engineering baseline",
+  "seed": 888032,
+  "dataset": { "id": "banc", "version": "v888" },
+  "model": {
+    "kind": "rate",
+    "backend": "cuda",
+    "leak": 0.2,
+    "gain": 0.8,
+    "steps": 50,
+    "trace_stride": 5
+  },
+  "network": {
+    "bundle_path": "data/imported/banc-v888-dnp32-h1-n2000-v2",
+    "neuron_count": 173,
+    "input_neuron": 0,
+    "output_neuron": 152
+  },
+  "scenario": {
+    "origin": "self_generated",
+    "expected_joint_angle": 0.7,
+    "observed_joint_angle": 0.35
+  },
+  "experiment": {
+    "group_id": "banc-v888-dnp32-engineering-v1",
+    "role": "control",
+    "provenance": {
+      "structure": "known",
+      "pathways": "known",
+      "weights": "inferred"
+    }
+  },
+  "execution": { "preferred_compute_device": "cuda:0" }
+}

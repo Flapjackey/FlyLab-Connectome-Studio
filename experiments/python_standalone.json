@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "name": "Python gain sweep",
+  "seed": 42,
+  "dataset": { "id": "synthetic-minimal", "version": "v0" },
+  "model": {
+    "kind": "rate",
+    "backend": "cpu",
+    "leak": 0.2,
+    "gain": 1.0,
+    "steps": 50,
+    "trace_stride": 5
+  },
+  "network": {
+    "bundle_path": "data/examples/minimal_leg_bundle",
+    "neuron_count": 5,
+    "input_neuron": 0,
+    "output_neuron": 4
+  },
+  "scenario": {
+    "origin": "self_generated",
+    "expected_joint_angle": 0.4,
+    "observed_joint_angle": 0.38
+  },
+  "experiment": {
+    "group_id": "",
+    "role": "standalone",
+    "provenance": {
+      "structure": "known",
+      "pathways": "inferred",
+      "weights": "assumed"
+    }
+  },
+  "execution": { "preferred_compute_device": "" }
+}

@@ -1,0 +1,29 @@
+name: Ошибка
+description: Сообщить о воспроизводимой проблеме FlyLab
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Что произошло
+      description: Опишите фактическое и ожидаемое поведение.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести
+      description: Укажите минимальную последовательность действий.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Среда
+      description: Версии Windows/Linux, FlyLab, CUDA и модель GPU, если это важно.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи без секретов
+      description: Приложите только релевантный фрагмент после удаления приватных данных.

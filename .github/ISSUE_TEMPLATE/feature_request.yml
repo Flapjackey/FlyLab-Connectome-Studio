@@ -1,0 +1,22 @@
+name: Предложение
+description: Предложить функцию или улучшение
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какая проблема решается
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Данные, риски и ограничения
+      description: Укажите влияние на API, datasets, безопасность и научные утверждения.

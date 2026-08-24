@@ -1,0 +1,6 @@
+local_index,source_neuron_id,cell_type,role
+0,SYN-000,sensory_input,sensory
+1,SYN-001,ascending_interneuron,interneuron
+2,SYN-002,recurrent_integrator,interneuron
+3,SYN-003,descending_neuron,descending
+4,SYN-004,motor_output,motor
